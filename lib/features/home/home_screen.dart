@@ -7,10 +7,22 @@ import '../../core/values.dart';
 import '../../shared/components.dart';
 import '../../shared/quantity_sheet.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, required this.diary, required this.today});
   final DiaryController diary;
   final DateTime today;
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  DiaryController get diary => widget.diary;
+  DateTime get today => widget.today;
+
+  // Saves made on this screen; only these are celebrated.
+  int saves = 0;
+  int? savedHere;
+
   Future<void> record(BuildContext context, int ml) async {
     var allowed = false;
     if (diary.isClosed(today)) {
@@ -28,6 +40,12 @@ class HomeScreen extends StatelessWidget {
     }
     final saved = await diary.save(today, ml, allowClosed: allowed);
     if (saved) {
+      if (mounted) {
+        setState(() {
+          saves++;
+          savedHere = ml;
+        });
+      }
       await HapticFeedback.lightImpact();
     }
     if (!saved && context.mounted) {
@@ -49,6 +67,66 @@ class HomeScreen extends StatelessWidget {
       initial: diary.entry(today)?.millilitres ?? 1000,
     );
     if (ml != null && context.mounted) await record(context, ml);
+  }
+
+  /// A null quantity builds the invisible placeholder that reserves the height.
+  Widget savedCard(BuildContext context, int? ml) {
+    final celebrate = ml != null && ml == savedHere;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: DairyColors.sage,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 12,
+        runSpacing: 6,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SuccessBurst(
+                key: ValueKey(celebrate ? saves : 0),
+                play: celebrate,
+              ),
+              const SizedBox(width: 4),
+              Flexible(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const BilingualText(
+                      Words.saved,
+                      urduSize: 15,
+                      englishSize: 11,
+                    ),
+                    Text(
+                      litres(ml ?? 1750, fractions: true),
+                      key: ml == null ? null : const ValueKey('saved-quantity'),
+                      textDirection: TextDirection.ltr,
+                      style: const TextStyle(
+                        fontSize: 28,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          TextButton(
+            onPressed: diary.busy ? null : () => custom(context),
+            child: const BilingualText(
+              Words.change,
+              urduSize: 17,
+              englishSize: 12,
+              centered: true,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -87,76 +165,39 @@ class HomeScreen extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 18),
-        MotionSize(
-          child: AnimatedSwitcher(
-            duration: motionDuration(context),
-            child: entry == null
-                ? const Padding(
-                    key: ValueKey('empty'),
-                    padding: EdgeInsets.only(bottom: 8),
-                    child: BilingualText(
-                      Words.tap,
-                      urduSize: 20,
-                      englishSize: 13,
+        // Both states share one height, so the cards below never move.
+        AnimatedSwitcher(
+          duration: motionDuration(context),
+          child: entry == null
+              ? Stack(
+                  key: const ValueKey('empty'),
+                  children: [
+                    Visibility(
+                      visible: false,
+                      maintainSize: true,
+                      maintainAnimation: true,
+                      maintainState: true,
+                      child: savedCard(context, null),
                     ),
-                  )
-                : Container(
-                    key: ValueKey(entry.millilitres),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: DairyColors.sage,
-                      borderRadius: BorderRadius.circular(18),
-                    ),
-                    child: Wrap(
-                      alignment: WrapAlignment.spaceBetween,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: 12,
-                      runSpacing: 6,
-                      children: [
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            SuccessBurst(key: ValueKey(entry.millilitres)),
-                            const SizedBox(width: 4),
-                            Flexible(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const BilingualText(
-                                    Words.saved,
-                                    urduSize: 15,
-                                    englishSize: 11,
-                                  ),
-                                  Text(
-                                    litres(entry.millilitres, fractions: true),
-                                    key: const ValueKey('saved-quantity'),
-                                    textDirection: TextDirection.ltr,
-                                    style: const TextStyle(
-                                      fontSize: 28,
-                                      fontWeight: FontWeight.w800,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                        TextButton(
-                          onPressed: diary.busy ? null : () => custom(context),
-                          child: const BilingualText(
-                            Words.change,
-                            urduSize: 17,
-                            englishSize: 12,
-                            centered: true,
+                    const Positioned.fill(
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: BilingualText(
+                            Words.tap,
+                            urduSize: 20,
+                            englishSize: 13,
                           ),
                         ),
-                      ],
+                      ),
                     ),
-                  ),
-          ),
+                  ],
+                )
+              : KeyedSubtree(
+                  key: ValueKey(entry.millilitres),
+                  child: savedCard(context, entry.millilitres),
+                ),
         ),
         const SizedBox(height: 12),
         for (final row in [
@@ -178,6 +219,9 @@ class HomeScreen extends StatelessWidget {
                       child: MilkQuantityCard(
                         ml: ml,
                         selected: entry?.millilitres == ml,
+                        pour: entry?.millilitres == ml && savedHere == ml
+                            ? saves
+                            : 0,
                         onTap: diary.busy ? null : () => record(context, ml),
                       ),
                     ),

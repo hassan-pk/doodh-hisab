@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Switching tabs no longer rebuilds screens: the chosen month and typed price stay.
+- The check mark and bottle fill play only when you save, not on every visit.
+- Saving no longer moves the quantity buttons.
+- Launch opens on a plain cream screen, without a white flash or early spinner.
+
 ## 1.1.0 — 2026-10-07
 
 First public release of Doodh Hisab.

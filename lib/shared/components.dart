@@ -9,19 +9,6 @@ Duration motionDuration(BuildContext context, [int milliseconds = 220]) =>
     ? Duration.zero
     : Duration(milliseconds: milliseconds);
 
-class MotionSize extends StatelessWidget {
-  const MotionSize({super.key, required this.child});
-  final Widget child;
-  @override
-  Widget build(BuildContext context) => MediaQuery.disableAnimationsOf(context)
-      ? child
-      : AnimatedSize(
-          duration: motionDuration(context),
-          alignment: Alignment.topCenter,
-          child: child,
-        );
-}
-
 /// Urdu is read right-to-left; quantities and the smaller English line stay LTR.
 class BilingualText extends StatelessWidget {
   const BilingualText(
@@ -104,7 +91,10 @@ class AnimatedValue extends StatelessWidget {
 }
 
 class SuccessBurst extends StatefulWidget {
-  const SuccessBurst({super.key});
+  const SuccessBurst({super.key, this.play = true});
+
+  /// False shows the finished check mark without celebrating.
+  final bool play;
   @override
   State<SuccessBurst> createState() => _SuccessBurstState();
 }
@@ -118,7 +108,7 @@ class _SuccessBurstState extends State<SuccessBurst>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (!widget.play || MediaQuery.disableAnimationsOf(context)) {
       controller.value = 1;
     } else {
       controller.forward();
@@ -372,7 +362,11 @@ class MilkQuantityCard extends StatefulWidget {
     required this.ml,
     required this.selected,
     required this.onTap,
+    this.pour = 0,
   });
+
+  /// Changes once per save of this quantity; zero shows the bottle at rest.
+  final int pour;
   final int ml;
   final bool selected;
   final VoidCallback? onTap;
@@ -397,6 +391,7 @@ class _MilkQuantityCardState extends State<MilkQuantityCard> {
           duration: MediaQuery.disableAnimationsOf(context)
               ? Duration.zero
               : const Duration(milliseconds: 220),
+          padding: EdgeInsets.all(selected ? 0 : .7),
           decoration: BoxDecoration(
             color: selected ? DairyColors.sage : Colors.white,
             borderRadius: BorderRadius.circular(24),
@@ -427,9 +422,9 @@ class _MilkQuantityCardState extends State<MilkQuantityCard> {
                       alignment: Alignment.center,
                       children: [
                         MilkVessel(
-                          key: ValueKey(selected),
+                          key: ValueKey(widget.pour),
                           ml: ml,
-                          animated: selected,
+                          animated: widget.pour > 0,
                         ),
                         if (selected)
                           const Positioned(

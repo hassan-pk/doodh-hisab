@@ -86,109 +86,90 @@ class _DiaryShellState extends State<DiaryShell> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final d = diary;
-    if (d != null &&
-        !d.loading &&
-        d.error != Words.loadError &&
-        !d.walkthroughCompleted) {
-      return WalkthroughScreen(busy: d.busy, onFinish: _finishWalkthrough);
-    }
-    return Scaffold(
-      appBar: AppBar(
-        toolbarHeight:
-            66 * MediaQuery.textScalerOf(context).scale(1).clamp(1, 1.6),
-        title: const BilingualText(
-          Words.appTitle,
-          urduSize: 20,
-          englishSize: 11,
-          bold: true,
-        ),
-        scrolledUnderElevation: 0,
-        centerTitle: false,
-        backgroundColor: DairyColors.cream,
-        actions: [
-          IconButton(
-            tooltip: Words.aboutTooltip,
-            onPressed: () => showModalBottomSheet<void>(
-              context: context,
-              showDragHandle: true,
-              builder: (_) => const SafeArea(
-                child: SingleChildScrollView(
-                  child: Padding(
-                    padding: EdgeInsets.all(28),
-                    child: FriendlyEmptyState(
-                      title: Words.appTitle,
-                      subtitle: Words.about,
-                    ),
+    if (d == null) return failed ? _shell(_error(initialize)) : _starting;
+    return ListenableBuilder(
+      listenable: d,
+      builder: (context, _) {
+        if (d.loading) return _starting;
+        if (d.error == Words.loadError) return _shell(_error(d.load));
+        if (!d.walkthroughCompleted) {
+          return WalkthroughScreen(busy: d.busy, onFinish: _finishWalkthrough);
+        }
+        return _shell(
+          Stack(
+            children: [
+              // A new day starts every tab afresh.
+              _TabHost(
+                key: ValueKey(dateKey(today)),
+                selected: page,
+                builder: (index) => switch (index) {
+                  0 => HomeScreen(diary: d, today: today),
+                  1 => HistoryScreen(diary: d, today: today),
+                  _ => SettlementScreen(diary: d, today: today),
+                },
+              ),
+              if (d.busy)
+                const Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  child: LinearProgressIndicator(),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  /// Plain background matching the native splash while the diary opens.
+  static const _starting = Scaffold(backgroundColor: DairyColors.cream);
+
+  Widget _shell(Widget body) => Scaffold(
+    appBar: AppBar(
+      toolbarHeight:
+          66 * MediaQuery.textScalerOf(context).scale(1).clamp(1, 1.6),
+      title: const BilingualText(
+        Words.appTitle,
+        urduSize: 20,
+        englishSize: 11,
+        bold: true,
+      ),
+      scrolledUnderElevation: 0,
+      centerTitle: false,
+      backgroundColor: DairyColors.cream,
+      actions: [
+        IconButton(
+          tooltip: Words.aboutTooltip,
+          onPressed: () => showModalBottomSheet<void>(
+            context: context,
+            showDragHandle: true,
+            builder: (_) => const SafeArea(
+              child: SingleChildScrollView(
+                child: Padding(
+                  padding: EdgeInsets.all(28),
+                  child: FriendlyEmptyState(
+                    title: Words.appTitle,
+                    subtitle: Words.about,
                   ),
                 ),
               ),
             ),
-            icon: const Icon(Icons.info_outline),
           ),
-        ],
-      ),
-      body: SafeArea(
-        child: diary == null
-            ? (failed
-                  ? _error(initialize)
-                  : const Center(child: CircularProgressIndicator()))
-            : ListenableBuilder(
-                listenable: diary!,
-                builder: (context, _) {
-                  final d = diary!;
-                  if (d.loading) {
-                    return const Center(child: CircularProgressIndicator());
-                  }
-                  if (d.error == Words.loadError) return _error(d.load);
-                  return Stack(
-                    children: [
-                      AnimatedSwitcher(
-                        duration: motionDuration(context, 240),
-                        transitionBuilder: (child, animation) => FadeTransition(
-                          opacity: animation,
-                          child: SlideTransition(
-                            position: Tween<Offset>(
-                              begin: const Offset(0, .025),
-                              end: Offset.zero,
-                            ).animate(animation),
-                            child: child,
-                          ),
-                        ),
-                        layoutBuilder: (child, old) => Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            for (final widget in old)
-                              IgnorePointer(child: widget),
-                            ?child,
-                          ],
-                        ),
-                        child: KeyedSubtree(
-                          key: ValueKey(page.toString() + dateKey(today)),
-                          child: switch (page) {
-                            0 => HomeScreen(diary: d, today: today),
-                            1 => HistoryScreen(diary: d, today: today),
-                            _ => SettlementScreen(diary: d, today: today),
-                          },
-                        ),
-                      ),
-                      if (d.busy)
-                        const Positioned(
-                          top: 0,
-                          left: 0,
-                          right: 0,
-                          child: LinearProgressIndicator(),
-                        ),
-                    ],
-                  );
-                },
-              ),
-      ),
-      bottomNavigationBar: DairyNavigation(
-        selected: page,
-        onChanged: (value) => setState(() => page = value),
-      ),
-    );
-  }
+          icon: const Icon(Icons.info_outline),
+        ),
+      ],
+    ),
+    body: SafeArea(child: body),
+    bottomNavigationBar: DairyNavigation(
+      selected: page,
+      onChanged: (value) {
+        // Hidden tabs stay alive, so the rate field must give up the keyboard.
+        FocusManager.instance.primaryFocus?.unfocus();
+        setState(() => page = value);
+      },
+    ),
+  );
 
   Future<void> _finishWalkthrough() async {
     final result = diary!.completeWalkthrough();
@@ -225,6 +206,111 @@ class _DiaryShellState extends State<DiaryShell> with WidgetsBindingObserver {
             icon: Icons.refresh,
           ),
         ],
+      ),
+    ),
+  );
+}
+
+/// Keeps every visited tab alive, so switching never rebuilds a screen from
+/// scratch. Each tab keeps the same widget structure whether shown or hidden.
+class _TabHost extends StatefulWidget {
+  const _TabHost({super.key, required this.selected, required this.builder});
+  final int selected;
+  final Widget Function(int index) builder;
+  @override
+  State<_TabHost> createState() => _TabHostState();
+}
+
+class _TabHostState extends State<_TabHost> {
+  late final first = widget.selected;
+  late final visited = <int>{first};
+
+  @override
+  Widget build(BuildContext context) {
+    visited.add(widget.selected);
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        for (var index = 0; index < 3; index++)
+          if (visited.contains(index))
+            _TabPane(
+              key: ValueKey(index),
+              active: index == widget.selected,
+              fadeIn: index != first,
+              child: widget.builder(index),
+            )
+          else
+            SizedBox.shrink(key: ValueKey(index)),
+      ],
+    );
+  }
+}
+
+class _TabPane extends StatefulWidget {
+  const _TabPane({
+    super.key,
+    required this.active,
+    required this.fadeIn,
+    required this.child,
+  });
+  final bool active, fadeIn;
+  final Widget child;
+  @override
+  State<_TabPane> createState() => _TabPaneState();
+}
+
+class _TabPaneState extends State<_TabPane>
+    with SingleTickerProviderStateMixin {
+  late final controller = AnimationController(vsync: this);
+  late final slide = controller.drive(
+    Tween(begin: const Offset(0, .025), end: Offset.zero),
+  );
+  bool started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    controller.duration = motionDuration(context, 240);
+    if (started) return;
+    started = true;
+    // The first tab appears at once; a tab opened later fades in.
+    widget.fadeIn ? controller.forward() : controller.value = 1;
+  }
+
+  @override
+  void didUpdateWidget(_TabPane old) {
+    super.didUpdateWidget(old);
+    if (widget.active == old.active) return;
+    widget.active ? controller.forward() : controller.reverse();
+  }
+
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: controller,
+    builder: (context, child) => Offstage(
+      offstage: !widget.active && controller.isDismissed,
+      child: child,
+    ),
+    child: TickerMode(
+      enabled: widget.active,
+      child: IgnorePointer(
+        ignoring: !widget.active,
+        child: ExcludeFocus(
+          excluding: !widget.active,
+          child: ExcludeSemantics(
+            excluding: !widget.active,
+            child: FadeTransition(
+              opacity: controller,
+              child: SlideTransition(position: slide, child: widget.child),
+            ),
+          ),
+        ),
       ),
     ),
   );
