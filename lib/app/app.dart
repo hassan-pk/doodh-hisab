@@ -113,7 +113,7 @@ class _DiaryShellState extends State<DiaryShell> with WidgetsBindingObserver {
                     onRecord: () => _open(1),
                     onHisab: () => _open(2),
                   ),
-                  1 => _page(HistoryScreen(diary: d, today: today)),
+                  1 => HistoryScreen(diary: d, today: today),
                   _ => _page(SettlementScreen(diary: d, today: today)),
                 },
               ),
@@ -156,7 +156,7 @@ class _DiaryShellState extends State<DiaryShell> with WidgetsBindingObserver {
     ),
   );
 
-  /// A tab with the title bar. Today paints its own header instead.
+  /// A tab with the title bar. Today and Record paint their own headers.
   Widget _page(Widget body) => Scaffold(
     appBar: AppBar(
       toolbarHeight:

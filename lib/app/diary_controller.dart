@@ -61,15 +61,21 @@ class DiaryController extends ChangeNotifier {
       _mutate(() => repository.save(day, ml, allowClosed: allowClosed));
   List<DateTime> missedDays(DateTime today) =>
       models.missedDays(entries, settlements, today);
-  Future<bool> restore(
-    DateTime day,
-    int? ml, {
+  Future<bool> revert(
+    Map<DateTime, int?> previous, {
     bool allowClosed = false,
-  }) async => _mutate(
-    () => ml == null
-        ? repository.remove(day, allowClosed: allowClosed)
-        : repository.save(day, ml, allowClosed: allowClosed),
-  );
+  }) async =>
+      _mutate(() => repository.revert(previous, allowClosed: allowClosed));
+
+  /// The days that were added, or null if nothing could be saved.
+  Future<List<DateTime>?> fill(List<DateTime> days, int ml) async {
+    var added = <DateTime>[];
+    final done = await _mutate(() async {
+      added = await repository.fill(days, ml);
+    });
+    return done ? added : null;
+  }
+
   Future<bool> close(DateTime end, int rate) async =>
       _mutate(() => repository.close(end, rate));
   Future<bool> completeWalkthrough() => _mutate(repository.completeWalkthrough);

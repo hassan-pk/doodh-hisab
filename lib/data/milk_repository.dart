@@ -63,50 +63,101 @@ class MilkRepository {
   }
 
   Future<void> save(DateTime date, int ml, {bool allowClosed = false}) async {
+    _check(date, ml);
+    await db.transaction((tx) async {
+      final closed = await tx.query(
+        'settlements',
+        where: 'end >= ?',
+        whereArgs: [dateKey(date)],
+        limit: 1,
+      );
+      if (closed.isNotEmpty && !allowClosed) throw ClosedPeriodException();
+      await _write(tx, date, ml);
+    });
+  }
+
+  void _check(DateTime date, int ml) {
     if (ml < 0 ||
         ml > 100000 ||
         ml % 250 != 0 ||
         calendarDate(date).isAfter(calendarDate(clock()))) {
       throw ArgumentError('Invalid milk entry');
     }
-    await db.transaction((tx) async {
-      final closed = await tx.query(
-        'settlements',
-        where: 'end >= ?',
-        whereArgs: [dateKey(date)],
-        limit: 1,
-      );
-      if (closed.isNotEmpty && !allowClosed) throw ClosedPeriodException();
-      final key = dateKey(date);
-      final now = clock().toIso8601String();
-      final changed = await tx.update(
-        'milk',
-        {'ml': ml, 'updated': now},
-        where: 'date = ?',
-        whereArgs: [key],
-      );
-      if (changed == 0) {
-        await tx.insert('milk', {
-          'date': key,
-          'ml': ml,
-          'created': now,
-          'updated': now,
-        });
+  }
+
+  /// Keeps the first-recorded time of an entry that is only being changed.
+  Future<void> _write(Transaction tx, DateTime date, int ml) async {
+    final key = dateKey(date);
+    final now = clock().toIso8601String();
+    final changed = await tx.update(
+      'milk',
+      {'ml': ml, 'updated': now},
+      where: 'date = ?',
+      whereArgs: [key],
+    );
+    if (changed == 0) {
+      await tx.insert('milk', {
+        'date': key,
+        'ml': ml,
+        'created': now,
+        'updated': now,
+      });
+    }
+  }
+
+  /// Records [ml] on each of [days] that has nothing yet, never overwriting.
+  /// Returns the days that were added.
+  Future<List<DateTime>> fill(List<DateTime> days, int ml) async {
+    for (final day in days) {
+      _check(day, ml);
+    }
+    return db.transaction((tx) async {
+      final added = <DateTime>[];
+      for (final day in days) {
+        final closed = await tx.query(
+          'settlements',
+          where: 'end >= ?',
+          whereArgs: [dateKey(day)],
+          limit: 1,
+        );
+        if (closed.isNotEmpty) throw ClosedPeriodException();
+        final present = await tx.query(
+          'milk',
+          where: 'date = ?',
+          whereArgs: [dateKey(day)],
+          limit: 1,
+        );
+        if (present.isNotEmpty) continue;
+        await _write(tx, day, ml);
+        added.add(day);
       }
+      return added;
     });
   }
 
-  /// Returns a day to "unrecorded", for undoing its first entry.
-  Future<void> remove(DateTime date, {bool allowClosed = false}) async {
+  /// Puts several days back as they were, all or none. Null removes the entry.
+  Future<void> revert(
+    Map<DateTime, int?> previous, {
+    bool allowClosed = false,
+  }) async {
+    for (final MapEntry(key: day, value: ml) in previous.entries) {
+      if (ml != null) _check(day, ml);
+    }
     await db.transaction((tx) async {
-      final closed = await tx.query(
-        'settlements',
-        where: 'end >= ?',
-        whereArgs: [dateKey(date)],
-        limit: 1,
-      );
-      if (closed.isNotEmpty && !allowClosed) throw ClosedPeriodException();
-      await tx.delete('milk', where: 'date = ?', whereArgs: [dateKey(date)]);
+      for (final MapEntry(key: day, value: ml) in previous.entries) {
+        final closed = await tx.query(
+          'settlements',
+          where: 'end >= ?',
+          whereArgs: [dateKey(day)],
+          limit: 1,
+        );
+        if (closed.isNotEmpty && !allowClosed) throw ClosedPeriodException();
+        if (ml == null) {
+          await tx.delete('milk', where: 'date = ?', whereArgs: [dateKey(day)]);
+        } else {
+          await _write(tx, day, ml);
+        }
+      }
     });
   }
 

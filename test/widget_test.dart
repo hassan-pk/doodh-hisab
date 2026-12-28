@@ -128,7 +128,7 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(
       tester.getTopLeft(find.byTooltip(Words.previousMonth)).dy,
-      greaterThanOrEqualTo(tester.getBottomLeft(find.byType(AppBar)).dy),
+      greaterThanOrEqualTo(0),
     );
     await tester.tap(find.byKey(const ValueKey('nav-2')));
     await tester.pumpAndSettle();

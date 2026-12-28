@@ -163,12 +163,12 @@ void main() {
     await repository.save(paidDay, 1000);
     await repository.close(paidDay, 20000);
     await expectLater(
-      repository.remove(paidDay),
+      repository.revert({paidDay: null}),
       throwsA(isA<ClosedPeriodException>()),
     );
     expect(await quantities(repository), [1000]);
     // An explicit correction removes the entry but not the paid snapshot.
-    await repository.remove(paidDay, allowClosed: true);
+    await repository.revert({paidDay: null}, allowClosed: true);
     expect(await quantities(repository), isEmpty);
     expect((await repository.settlements()).single.amountPaisa, 20000);
     await repository.db.close();

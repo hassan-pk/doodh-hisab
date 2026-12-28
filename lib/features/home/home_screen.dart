@@ -7,6 +7,7 @@ import '../../core/values.dart';
 import '../../shared/components.dart';
 import '../../shared/quantity_sheet.dart';
 import '../../shared/truck_art.dart';
+import '../../shared/undo_bar.dart';
 import 'quantity_dial.dart';
 
 /// What to put back if the latest save was a mistake.
@@ -45,29 +46,9 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     duration: const Duration(milliseconds: 700),
   );
 
-  /// Counts down the time the undo button stays. It is a timer rather than
-  /// decoration, so reduced motion does not shorten it.
-  late final undoTime = AnimationController(
-    vsync: this,
-    duration: const Duration(seconds: 4),
-    animationBehavior: AnimationBehavior.preserve,
-  );
   _Undo? undo;
   int saves = 0;
   bool started = false;
-
-  @override
-  void initState() {
-    super.initState();
-    undoTime.addStatusListener((status) {
-      // Screen-reader users get as long as they need.
-      if (status == AnimationStatus.completed &&
-          mounted &&
-          !MediaQuery.accessibleNavigationOf(context)) {
-        setState(() => undo = null);
-      }
-    });
-  }
 
   @override
   void didChangeDependencies() {
@@ -85,7 +66,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   void dispose() {
     celebrate.dispose();
     entrance.dispose();
-    undoTime.dispose();
     super.dispose();
   }
 
@@ -121,7 +101,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       saves++;
       undo = (id: saves, previous: previous, saved: ml, allowClosed: allowed);
     });
-    undoTime.forward(from: 0);
     if (MediaQuery.disableAnimationsOf(context)) {
       celebrate.value = 1;
     } else {
@@ -131,13 +110,10 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   }
 
   Future<void> revert(_Undo last) async {
-    undoTime.stop();
     setState(() => undo = null);
-    final done = await diary.restore(
-      today,
-      last.previous,
-      allowClosed: last.allowClosed,
-    );
+    final done = await diary.revert({
+      today: last.previous,
+    }, allowClosed: last.allowClosed);
     if (!done && mounted) showError();
   }
 
@@ -231,19 +207,9 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                     left: 20,
                     right: 20,
                     bottom: 10,
-                    child: AnimatedSwitcher(
+                    child: UndoSlot(
                       duration: motionDuration(context, 320),
-                      switchInCurve: Curves.easeOutBack,
-                      transitionBuilder: (child, animation) => SlideTransition(
-                        position: Tween(
-                          begin: const Offset(0, 1.6),
-                          end: Offset.zero,
-                        ).animate(animation),
-                        child: child,
-                      ),
-                      child: canUndo == null
-                          ? const SizedBox.shrink()
-                          : _undoBar(canUndo),
+                      child: canUndo == null ? null : _undoBar(canUndo),
                     ),
                   ),
                 ],
@@ -520,45 +486,13 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     ),
   );
 
-  Widget _undoBar(_Undo last) => Material(
+  Widget _undoBar(_Undo last) => UndoBar(
     key: ValueKey(last.id),
-    color: TruckColors.cream,
-    elevation: 10,
-    borderRadius: BorderRadius.circular(18),
-    child: Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 6, 4),
-      child: Row(
-        children: [
-          SizedBox.square(
-            dimension: 22,
-            child: AnimatedBuilder(
-              animation: undoTime,
-              builder: (_, _) => CircularProgressIndicator(
-                value: 1 - undoTime.value,
-                strokeWidth: 3,
-                color: TruckColors.pink,
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              '${litres(last.saved, fractions: true)} saved',
-              style: baloo(16, color: TruckColors.teal),
-            ),
-          ),
-          FilledButton(
-            key: const ValueKey('undo'),
-            style: FilledButton.styleFrom(
-              backgroundColor: TruckColors.pink,
-              minimumSize: const Size(64, 48),
-            ),
-            onPressed: diary.busy ? null : () => revert(last),
-            child: Text('Undo', style: baloo(16, color: Colors.white)),
-          ),
-        ],
-      ),
-    ),
+    message: '${litres(last.saved, fractions: true)} saved',
+    onUndo: diary.busy ? null : () => revert(last),
+    onExpired: () {
+      if (mounted && undo?.id == last.id) setState(() => undo = null);
+    },
   );
 }
 
