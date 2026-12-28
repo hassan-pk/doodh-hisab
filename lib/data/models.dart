@@ -49,6 +49,28 @@ class Bill {
 
 class ClosedPeriodException implements Exception {}
 
+/// Unpaid days before [today] with nothing recorded, not even "no milk".
+List<DateTime> missedDays(
+  List<MilkEntry> entries,
+  List<Settlement> settlements,
+  DateTime today,
+) {
+  if (entries.isEmpty && settlements.isEmpty) return const [];
+  final DateTime first;
+  if (settlements.isEmpty) {
+    first = entries.map((e) => e.date).reduce((a, b) => a.isBefore(b) ? a : b);
+  } else {
+    first = nextDay(
+      settlements.map((s) => s.end).reduce((a, b) => a.isAfter(b) ? a : b),
+    );
+  }
+  final recorded = {for (final e in entries) dateKey(e.date)};
+  return [
+    for (var day = first; day.isBefore(calendarDate(today)); day = nextDay(day))
+      if (!recorded.contains(dateKey(day))) day,
+  ];
+}
+
 Bill calculateBill(
   List<MilkEntry> entries,
   List<Settlement> settlements,

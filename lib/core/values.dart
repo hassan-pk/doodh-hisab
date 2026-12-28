@@ -52,6 +52,8 @@ abstract final class Words {
       'پیسے دے کر حساب بند کریں\nAfter paying, close the Hisab';
   static const guideStep = 'رہنمائی · Step';
   static const litre = 'لیٹر';
+  static const stored = 'محفوظ';
+  static const delete = 'مٹائیں · Delete';
   static const appTitle = 'دودھ حساب\nDoodh Hisab';
   static const recordQuantity = 'دودھ درج کریں · Record milk';
   static const lessMilk = 'چوتھائی لیٹر کم · Less milk';
@@ -59,8 +61,6 @@ abstract final class Words {
   static const previousMonth = 'پچھلا مہینہ · Previous month';
   static const nextMonth = 'اگلا مہینہ · Next month';
   static const aboutTooltip = 'دودھ حساب کے بارے میں · About';
-  static const illustrationLabel =
-      'A friendly milkman bringing fresh milk in the morning';
   static const today = 'آج\nToday';
   static const record = 'ریکارڈ\nRecord';
   static const hisab = 'حساب\nHisab';

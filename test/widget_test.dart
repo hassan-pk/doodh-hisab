@@ -4,6 +4,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:doodh_hisab/app/app.dart';
 import 'package:doodh_hisab/core/values.dart';
 import 'package:doodh_hisab/data/milk_repository.dart';
+import 'package:doodh_hisab/features/home/home_screen.dart';
 import 'package:doodh_hisab/shared/components.dart';
 
 void main() {
@@ -61,8 +62,8 @@ void main() {
     await repository.completeWalkthrough();
     await tester.pumpWidget(DoodhHisabApp(repository: repository));
     await tester.pumpAndSettle();
-    expect(find.text('آج کا دودھ'), findsOneWidget);
-    expect(find.text('Today’s milk'), findsOneWidget);
+    expect(find.text('دودھ حساب'), findsOneWidget);
+    expect(find.byKey(const ValueKey('quantity-dial')), findsOneWidget);
     await tester.ensureVisible(find.text('1 L').first);
     await tester.tap(find.text('1 L').first);
     await tester.pumpAndSettle();
@@ -70,7 +71,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       tester.widget<Text>(find.byKey(const ValueKey('saved-quantity'))).data,
-      '1 L',
+      '1',
     );
     expect((await repository.entries()).single.millilitres, 1000);
     await tester.ensureVisible(find.text('½ L').first);
@@ -81,7 +82,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       tester.widget<Text>(find.byKey(const ValueKey('saved-quantity'))).data,
-      '½ L',
+      '½',
     );
     expect((await repository.entries()).length, 1);
     await tester.pumpWidget(const SizedBox());
@@ -116,7 +117,7 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.scrollUntilVisible(
       find.byWidgetPredicate(
-        (widget) => widget is MilkQuantityCard && widget.ml == 1000,
+        (widget) => widget is QuantityButton && widget.ml == 1000,
       ),
       150,
     );
@@ -179,19 +180,18 @@ void main() {
     await repository.completeWalkthrough();
     await tester.pumpWidget(DoodhHisabApp(repository: repository));
     await tester.pumpAndSettle();
-    final other = find.byWidgetPredicate(
-      (widget) => widget is BilingualText && widget.label == Words.other,
-    );
+    final other = find.byKey(const ValueKey('other-quantity'));
     await tester.scrollUntilVisible(other, 150);
     await tester.tap(other);
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip(Words.moreMilk));
+    await tester.tap(find.byKey(const ValueKey('pad-fraction-250')));
     await tester.pump();
-    expect(find.text('1.25 L'), findsOneWidget);
-    final done = find.byWidgetPredicate(
-      (widget) => widget is PrimaryActionButton && widget.label == Words.done,
+    expect(
+      tester.widget<Text>(find.byKey(const ValueKey('pad-value'))).data,
+      '1¼ L',
     );
-    await tester.tap(done);
+    await tester.ensureVisible(find.byKey(const ValueKey('pad-save')));
+    await tester.tap(find.byKey(const ValueKey('pad-save')));
     await tester.pumpAndSettle();
     expect((await repository.entries()).single.millilitres, 1250);
     expect(tester.takeException(), isNull);

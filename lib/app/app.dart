@@ -9,6 +9,7 @@ import '../features/history/history_screen.dart';
 import '../features/settlement/settlement_screen.dart';
 import '../shared/components.dart';
 import '../shared/dairy_navigation.dart';
+import '../shared/truck_art.dart';
 import 'diary_controller.dart';
 import 'theme.dart';
 
@@ -86,12 +87,14 @@ class _DiaryShellState extends State<DiaryShell> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final d = diary;
-    if (d == null) return failed ? _shell(_error(initialize)) : _starting;
+    if (d == null) {
+      return failed ? _shell(_page(_error(initialize))) : _starting;
+    }
     return ListenableBuilder(
       listenable: d,
       builder: (context, _) {
         if (d.loading) return _starting;
-        if (d.error == Words.loadError) return _shell(_error(d.load));
+        if (d.error == Words.loadError) return _shell(_page(_error(d.load)));
         if (!d.walkthroughCompleted) {
           return WalkthroughScreen(busy: d.busy, onFinish: _finishWalkthrough);
         }
@@ -103,9 +106,15 @@ class _DiaryShellState extends State<DiaryShell> with WidgetsBindingObserver {
                 key: ValueKey(dateKey(today)),
                 selected: page,
                 builder: (index) => switch (index) {
-                  0 => HomeScreen(diary: d, today: today),
-                  1 => HistoryScreen(diary: d, today: today),
-                  _ => SettlementScreen(diary: d, today: today),
+                  0 => HomeScreen(
+                    diary: d,
+                    today: today,
+                    onAbout: _about,
+                    onRecord: () => _open(1),
+                    onHisab: () => _open(2),
+                  ),
+                  1 => _page(HistoryScreen(diary: d, today: today)),
+                  _ => _page(SettlementScreen(diary: d, today: today)),
                 },
               ),
               if (d.busy)
@@ -123,9 +132,32 @@ class _DiaryShellState extends State<DiaryShell> with WidgetsBindingObserver {
   }
 
   /// Plain background matching the native splash while the diary opens.
-  static const _starting = Scaffold(backgroundColor: DairyColors.cream);
+  static const _starting = Scaffold(backgroundColor: TruckColors.teal);
 
-  Widget _shell(Widget body) => Scaffold(
+  void _open(int value) {
+    // Hidden tabs stay alive, so the rate field must give up the keyboard.
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() => page = value);
+  }
+
+  void _about() => showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    builder: (_) => const SafeArea(
+      child: SingleChildScrollView(
+        child: Padding(
+          padding: EdgeInsets.all(28),
+          child: FriendlyEmptyState(
+            title: Words.appTitle,
+            subtitle: Words.about,
+          ),
+        ),
+      ),
+    ),
+  );
+
+  /// A tab with the title bar. Today paints its own header instead.
+  Widget _page(Widget body) => Scaffold(
     appBar: AppBar(
       toolbarHeight:
           66 * MediaQuery.textScalerOf(context).scale(1).clamp(1, 1.6),
@@ -141,34 +173,17 @@ class _DiaryShellState extends State<DiaryShell> with WidgetsBindingObserver {
       actions: [
         IconButton(
           tooltip: Words.aboutTooltip,
-          onPressed: () => showModalBottomSheet<void>(
-            context: context,
-            showDragHandle: true,
-            builder: (_) => const SafeArea(
-              child: SingleChildScrollView(
-                child: Padding(
-                  padding: EdgeInsets.all(28),
-                  child: FriendlyEmptyState(
-                    title: Words.appTitle,
-                    subtitle: Words.about,
-                  ),
-                ),
-              ),
-            ),
-          ),
+          onPressed: _about,
           icon: const Icon(Icons.info_outline),
         ),
       ],
     ),
-    body: SafeArea(child: body),
-    bottomNavigationBar: DairyNavigation(
-      selected: page,
-      onChanged: (value) {
-        // Hidden tabs stay alive, so the rate field must give up the keyboard.
-        FocusManager.instance.primaryFocus?.unfocus();
-        setState(() => page = value);
-      },
-    ),
+    body: SafeArea(top: false, child: body),
+  );
+
+  Widget _shell(Widget body) => Scaffold(
+    body: body,
+    bottomNavigationBar: DairyNavigation(selected: page, onChanged: _open),
   );
 
   Future<void> _finishWalkthrough() async {

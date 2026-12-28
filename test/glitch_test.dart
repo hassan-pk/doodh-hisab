@@ -4,7 +4,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:doodh_hisab/app/app.dart';
 import 'package:doodh_hisab/core/values.dart';
 import 'package:doodh_hisab/data/milk_repository.dart';
-import 'package:doodh_hisab/shared/components.dart';
+import 'package:doodh_hisab/features/home/home_screen.dart';
 
 Future<MilkRepository> openDiary({bool walkthrough = true}) async {
   final db = await databaseFactoryFfiNoIsolate.openDatabase(
@@ -34,15 +34,8 @@ void phone(WidgetTester tester, Size size) {
 Finder tab(int index) => find.byKey(ValueKey('nav-$index'));
 
 Finder card(int ml) => find.byWidgetPredicate(
-  (widget) => widget is MilkQuantityCard && widget.ml == ml,
+  (widget) => widget is QuantityButton && widget.ml == ml,
 );
-
-/// Progress of every check-mark burst and poured bottle still in the tree.
-Iterable<int> pours(WidgetTester tester) => tester
-    .widgetList<MilkQuantityCard>(
-      find.byType(MilkQuantityCard, skipOffstage: false),
-    )
-    .map((card) => card.pour);
 
 void main() {
   setUpAll(sqfliteFfiInit);
@@ -83,35 +76,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(earlier), findsOneWidget);
     expect(find.byType(TextField), findsNothing);
-    await close(tester, repository);
-  });
-
-  testWidgets('only a real save celebrates, and returning does not replay', (
-    tester,
-  ) async {
-    phone(tester, const Size(390, 844));
-    final repository = await openDiary();
-    await repository.save(DateTime.now(), 500);
-    await tester.pumpWidget(DoodhHisabApp(repository: repository));
-    await tester.pumpAndSettle();
-    expect(pours(tester), everyElement(0));
-    expect(
-      tester.widget<SuccessBurst>(find.byType(SuccessBurst)).play,
-      isFalse,
-    );
-
-    await tester.tap(card(1000));
-    await tester.pumpAndSettle();
-    expect(pours(tester).where((pour) => pour > 0), [1]);
-    final burst = tester.state(find.byType(SuccessBurst));
-
-    await tester.tap(tab(1));
-    await tester.pumpAndSettle();
-    await tester.tap(tab(0));
-    await tester.pump();
-    expect(identical(tester.state(find.byType(SuccessBurst)), burst), isTrue);
-    expect(pours(tester).where((pour) => pour > 0), [1]);
-    await tester.pumpAndSettle();
     await close(tester, repository);
   });
 

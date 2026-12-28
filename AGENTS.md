@@ -1,6 +1,6 @@
 # Repository guidelines
 
-Doodh Hisab is an offline Flutter Android-first milk diary. Flutter code lives in lib/, grouped by app/core/data/features/shared. Original SVG artwork lives in assets/illustrations/, tests in test/, and design notes in docs/.
+Doodh Hisab is an offline Flutter Android-first milk diary. Flutter code lives in lib/, grouped by app/core/data/features/shared. Truck-art ornaments are painted in lib/shared/truck_art.dart, fonts live in assets/fonts/, tests in test/, and design notes in docs/.
 
 Use Flutter 3.41+ and Dart 3.11+. Commands: flutter pub get; flutter run; dart format lib test tool; flutter analyze; flutter test; flutter build apk --release. Pure calculations can also be checked with dart tool/domain_smoke.dart.
 

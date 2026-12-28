@@ -96,6 +96,20 @@ class MilkRepository {
     });
   }
 
+  /// Returns a day to "unrecorded", for undoing its first entry.
+  Future<void> remove(DateTime date, {bool allowClosed = false}) async {
+    await db.transaction((tx) async {
+      final closed = await tx.query(
+        'settlements',
+        where: 'end >= ?',
+        whereArgs: [dateKey(date)],
+        limit: 1,
+      );
+      if (closed.isNotEmpty && !allowClosed) throw ClosedPeriodException();
+      await tx.delete('milk', where: 'date = ?', whereArgs: [dateKey(date)]);
+    });
+  }
+
   Future<Settlement> close(DateTime end, int ratePaisa) async {
     if (ratePaisa <= 0 ||
         ratePaisa > 99999999 ||

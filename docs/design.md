@@ -1,14 +1,13 @@
 # Doodh Hisab
 
-Warm cream (#FFF9EF), forest green (#24594C), sage (#E7EFE3), and sunshine yellow (#F6CA68).
-Original local vector artwork: a milkman, milk can, bottles, morning sun and grass.
+Today and the bottom navigation use Pakistani truck-art styling: teal #0E3B43, cream #FFF3D6, yellow #FFC93C, magenta #E0336B and turquoise #19B5A5, with painted flowers and a zig-zag trim drawn in code. Record, Hisab and the walkthrough still use the earlier cream and forest-green theme until they are restyled.
 
-Four prominent quantity cards save instantly. A checkmark and a large saved quantity communicate success. Other quantities use quarter-litre steps. Missing dates are distinct from explicitly recorded zero milk. Only paid-period edits and settlement closing need confirmation.
+A dial shows today's quantity; turning its gold knob picks up to three litres and saves on release. Four quantity buttons, quarter-litre steps, "no milk" and a number pad (up to 100 L) save in one action, with a four-second undo. A stamp and petals mark a successful save. Missing dates are distinct from explicitly recorded zero milk. Only paid-period edits and settlement closing need confirmation.
 
 Scrollable screens, SafeArea, labelled icons, semantic quantity controls, and large targets support older users. System text scaling is retained; decorative animations respect reduced motion where used.
 
-Urdu appears above smaller English text, with explicit RTL/LTR direction and a bundled Noto Sans Arabic font (SIL Open Font License). Quantities retain large, familiar numerals and Urdu litre labels.
+Urdu appears above smaller English text, with explicit RTL/LTR direction and bundled fonts: Noto Sans Arabic, plus Noto Nastaliq Urdu and Baloo 2 for the truck-art screens (all SIL Open Font License). Quantities retain large, familiar numerals and Urdu litre labels.
 
-Minimal home header, compact bottle empty states, quiet cards and independent tab scrolling. Press scales, bottle fills, number fades, a brief success burst and tab transitions respect reduced motion; no repeating background animations.
+Independent tab scrolling. Press scales, rolling totals, the dial, stamp, petals and tab transitions respect reduced motion; no repeating background animations.
 
 A skippable three-step walkthrough explains Today, Record and Hisab on the first launch. Its completion is stored in SQLite settings. No login, network calls, cloud service, ads, or destructive reset controls.

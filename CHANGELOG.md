@@ -2,10 +2,14 @@
 
 ## Unreleased
 
+- Restyled Today and the bottom navigation in Pakistani truck-art colours, with
+  bundled Nastaliq and Baloo 2 fonts.
+- Added a turnable quantity dial, a number pad for any quantity, undo after
+  saving, the running bill and a missed-day reminder on Today.
 - Switching tabs no longer rebuilds screens: the chosen month and typed price stay.
-- The check mark and bottle fill play only when you save, not on every visit.
+- The saved celebration plays only when you save, not on every visit.
 - Saving no longer moves the quantity buttons.
-- Launch opens on a plain cream screen, without a white flash or early spinner.
+- Launch opens on a plain teal screen, without a white flash or early spinner.
 
 ## 1.1.0 — 2026-10-07
 

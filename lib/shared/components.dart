@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import '../app/theme.dart';
 import '../core/values.dart';
 
@@ -170,17 +169,6 @@ class _BurstPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_BurstPainter old) => old.progress != progress;
-}
-
-class MilkIllustration extends StatelessWidget {
-  const MilkIllustration({super.key, this.height = 150});
-  final double height;
-  @override
-  Widget build(BuildContext context) => SvgPicture.asset(
-    'assets/illustrations/morning.svg',
-    height: height,
-    semanticsLabel: Words.illustrationLabel,
-  );
 }
 
 class SummaryCard extends StatelessWidget {
@@ -354,116 +342,6 @@ class _BottlePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_BottlePainter old) => old.ml != ml;
-}
-
-class MilkQuantityCard extends StatefulWidget {
-  const MilkQuantityCard({
-    super.key,
-    required this.ml,
-    required this.selected,
-    required this.onTap,
-    this.pour = 0,
-  });
-
-  /// Changes once per save of this quantity; zero shows the bottle at rest.
-  final int pour;
-  final int ml;
-  final bool selected;
-  final VoidCallback? onTap;
-  @override
-  State<MilkQuantityCard> createState() => _MilkQuantityCardState();
-}
-
-class _MilkQuantityCardState extends State<MilkQuantityCard> {
-  bool pressed = false;
-  @override
-  Widget build(BuildContext context) {
-    final ml = widget.ml;
-    final selected = widget.selected;
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: '${Words.recordQuantity} ${litres(ml)}',
-      child: AnimatedScale(
-        scale: pressed ? .96 : 1,
-        duration: motionDuration(context, 120),
-        child: AnimatedContainer(
-          duration: MediaQuery.disableAnimationsOf(context)
-              ? Duration.zero
-              : const Duration(milliseconds: 220),
-          padding: EdgeInsets.all(selected ? 0 : .7),
-          decoration: BoxDecoration(
-            color: selected ? DairyColors.sage : Colors.white,
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(
-              color: selected ? DairyColors.green : const Color(0xFFE6E4D6),
-              width: selected ? 1.5 : .8,
-            ),
-          ),
-          child: Material(
-            color: Colors.transparent,
-            child: InkWell(
-              borderRadius: BorderRadius.circular(22),
-              onTap: widget.onTap,
-              onTapDown: widget.onTap == null
-                  ? null
-                  : (_) => setState(() => pressed = true),
-              onTapUp: (_) => setState(() => pressed = false),
-              onTapCancel: () => setState(() => pressed = false),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  vertical: 12,
-                  horizontal: 10,
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        MilkVessel(
-                          key: ValueKey(widget.pour),
-                          ml: ml,
-                          animated: widget.pour > 0,
-                        ),
-                        if (selected)
-                          const Positioned(
-                            right: 0,
-                            top: 0,
-                            child: Icon(
-                              Icons.check_circle,
-                              color: DairyColors.green,
-                            ),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      litres(ml, fractions: true),
-                      style: const TextStyle(
-                        fontSize: 32,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const Text(
-                      Words.litre,
-                      textDirection: TextDirection.rtl,
-                      style: TextStyle(
-                        fontFamily: 'Urdu',
-                        fontSize: 12,
-                        height: 1.3,
-                        color: DairyColors.green,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 Future<bool> confirmSheet(

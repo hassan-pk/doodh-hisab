@@ -23,7 +23,7 @@ An offline milk diary built for a mother in Pakistan. Large quantities, clear pi
 - **Easy corrections:** tap a day in Record. Paid dates show a warning before changes.
 - **Simple Hisab:** enter the price per litre, see the payable rupees, then confirm payment.
 - **Flexible periods:** settle on any date; the next bill starts the day after the last closing.
-- **Friendly design:** Urdu above smaller English, original milk illustrations, large targets, haptic feedback, and subtle animations that respect reduced motion.
+- **Friendly design:** Urdu above smaller English, truck-art ornaments, large targets, haptic feedback, and subtle animations that respect reduced motion.
 - **A short introduction:** a skippable walkthrough explains Today, Record and Hisab once.
 
 ## Install
@@ -87,7 +87,7 @@ docs/                   Design notes, verification and device screenshots
 
 SQLite schema version 1 has `milk`, `settlements` and `settings` tables. A unique date constraint prevents duplicate daily entries. The walkthrough flag and last paid rate use the existing settings table.
 
-Dependencies have a specific role: `sqflite` for persistence, `path` for database paths, `intl` for formatting, `flutter_svg` for original artwork, and Flutter's `flutter_localizations` for the Urdu calendar. `flutter_lints` and `sqflite_common_ffi` support development checks. State uses Flutter's built-in `ChangeNotifier`.
+Dependencies have a specific role: `sqflite` for persistence, `path` for database paths, `intl` for formatting, and Flutter's `flutter_localizations` for the Urdu calendar. `flutter_lints` and `sqflite_common_ffi` support development checks. State uses Flutter's built-in `ChangeNotifier`.
 
 ## Build an APK
 

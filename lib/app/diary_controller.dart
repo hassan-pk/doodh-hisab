@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import '../core/values.dart';
 import '../data/milk_repository.dart';
 import '../data/models.dart';
+import '../data/models.dart' as models;
 
 class DiaryController extends ChangeNotifier {
   DiaryController(this.repository);
@@ -58,6 +59,17 @@ class DiaryController extends ChangeNotifier {
   Bill bill(DateTime end) => calculateBill(entries, settlements, end);
   Future<bool> save(DateTime day, int ml, {bool allowClosed = false}) async =>
       _mutate(() => repository.save(day, ml, allowClosed: allowClosed));
+  List<DateTime> missedDays(DateTime today) =>
+      models.missedDays(entries, settlements, today);
+  Future<bool> restore(
+    DateTime day,
+    int? ml, {
+    bool allowClosed = false,
+  }) async => _mutate(
+    () => ml == null
+        ? repository.remove(day, allowClosed: allowClosed)
+        : repository.save(day, ml, allowClosed: allowClosed),
+  );
   Future<bool> close(DateTime end, int rate) async =>
       _mutate(() => repository.close(end, rate));
   Future<bool> completeWalkthrough() => _mutate(repository.completeWalkthrough);
