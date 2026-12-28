@@ -5,6 +5,8 @@ import '../core/values.dart';
 import '../data/milk_repository.dart';
 import '../features/home/home_screen.dart';
 import '../features/onboarding/walkthrough_screen.dart';
+import '../features/backup/backup_sheet.dart';
+import '../features/backup/diary_files.dart';
 import '../features/history/history_screen.dart';
 import '../features/settlement/settlement_screen.dart';
 import '../shared/components.dart';
@@ -14,7 +16,12 @@ import 'diary_controller.dart';
 import 'theme.dart';
 
 class DoodhHisabApp extends StatelessWidget {
-  const DoodhHisabApp({super.key, this.repository});
+  const DoodhHisabApp({
+    super.key,
+    this.repository,
+    this.files = const DiaryFiles(),
+  });
+  final DiaryFiles files;
   final MilkRepository? repository;
   @override
   Widget build(BuildContext context) => MaterialApp(
@@ -22,14 +29,15 @@ class DoodhHisabApp extends StatelessWidget {
     debugShowCheckedModeBanner: false,
     supportedLocales: const [Locale('en'), Locale('ur')],
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
-    theme: dairyTheme(),
-    home: DiaryShell(repository: repository),
+    theme: truckTheme(),
+    home: DiaryShell(repository: repository, files: files),
   );
 }
 
 class DiaryShell extends StatefulWidget {
-  const DiaryShell({super.key, this.repository});
+  const DiaryShell({super.key, this.repository, required this.files});
   final MilkRepository? repository;
+  final DiaryFiles files;
   @override
   State<DiaryShell> createState() => _DiaryShellState();
 }
@@ -88,13 +96,13 @@ class _DiaryShellState extends State<DiaryShell> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     final d = diary;
     if (d == null) {
-      return failed ? _shell(_page(_error(initialize))) : _starting;
+      return failed ? _shell(_error(initialize)) : _starting;
     }
     return ListenableBuilder(
       listenable: d,
       builder: (context, _) {
         if (d.loading) return _starting;
-        if (d.error == Words.loadError) return _shell(_page(_error(d.load)));
+        if (d.error == Words.loadError) return _shell(_error(d.load));
         if (!d.walkthroughCompleted) {
           return WalkthroughScreen(busy: d.busy, onFinish: _finishWalkthrough);
         }
@@ -112,9 +120,16 @@ class _DiaryShellState extends State<DiaryShell> with WidgetsBindingObserver {
                     onAbout: _about,
                     onRecord: () => _open(1),
                     onHisab: () => _open(2),
+                    onBackup: () =>
+                        showBackupSheet(context, diary: d, files: widget.files),
                   ),
                   1 => HistoryScreen(diary: d, today: today),
-                  _ => _page(SettlementScreen(diary: d, today: today)),
+                  _ => SettlementScreen(
+                    diary: d,
+                    today: today,
+                    files: widget.files,
+                    onRecord: () => _open(1),
+                  ),
                 },
               ),
               if (d.busy)
@@ -146,39 +161,27 @@ class _DiaryShellState extends State<DiaryShell> with WidgetsBindingObserver {
     builder: (_) => const SafeArea(
       child: SingleChildScrollView(
         child: Padding(
-          padding: EdgeInsets.all(28),
-          child: FriendlyEmptyState(
-            title: Words.appTitle,
-            subtitle: Words.about,
+          padding: EdgeInsets.fromLTRB(28, 8, 28, 28),
+          child: SizedBox(
+            width: double.infinity,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                BilingualText(
+                  Words.appTitle,
+                  centered: true,
+                  urduSize: 24,
+                  englishSize: 16,
+                  bold: true,
+                ),
+                SizedBox(height: 14),
+                BilingualText(Words.about, centered: true, urduSize: 17),
+              ],
+            ),
           ),
         ),
       ),
     ),
-  );
-
-  /// A tab with the title bar. Today and Record paint their own headers.
-  Widget _page(Widget body) => Scaffold(
-    appBar: AppBar(
-      toolbarHeight:
-          66 * MediaQuery.textScalerOf(context).scale(1).clamp(1, 1.6),
-      title: const BilingualText(
-        Words.appTitle,
-        urduSize: 20,
-        englishSize: 11,
-        bold: true,
-      ),
-      scrolledUnderElevation: 0,
-      centerTitle: false,
-      backgroundColor: DairyColors.cream,
-      actions: [
-        IconButton(
-          tooltip: Words.aboutTooltip,
-          onPressed: _about,
-          icon: const Icon(Icons.info_outline),
-        ),
-      ],
-    ),
-    body: SafeArea(top: false, child: body),
   );
 
   Widget _shell(Widget body) => Scaffold(
@@ -205,22 +208,32 @@ class _DiaryShellState extends State<DiaryShell> with WidgetsBindingObserver {
     }
   }
 
-  Widget _error(VoidCallback retry) => Center(
-    child: Padding(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(Icons.cloud_off_outlined, size: 48),
-          const SizedBox(height: 16),
-          const BilingualText(Words.loadError, centered: true),
-          const SizedBox(height: 20),
-          PrimaryActionButton(
-            label: Words.retry,
-            onPressed: retry,
-            icon: Icons.refresh,
-          ),
-        ],
+  Widget _error(VoidCallback retry) => SafeArea(
+    child: Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.cloud_off_outlined,
+              size: 48,
+              color: TruckColors.gold,
+            ),
+            const SizedBox(height: 16),
+            const BilingualText(
+              Words.loadError,
+              centered: true,
+              color: TruckColors.cream,
+            ),
+            const SizedBox(height: 20),
+            PrimaryActionButton(
+              label: Words.retry,
+              onPressed: retry,
+              icon: Icons.refresh,
+            ),
+          ],
+        ),
       ),
     ),
   );

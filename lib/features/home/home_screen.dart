@@ -21,10 +21,11 @@ class HomeScreen extends StatefulWidget {
     required this.onAbout,
     required this.onRecord,
     required this.onHisab,
+    required this.onBackup,
   });
   final DiaryController diary;
   final DateTime today;
-  final VoidCallback onAbout, onRecord, onHisab;
+  final VoidCallback onAbout, onRecord, onHisab, onBackup;
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
@@ -225,7 +226,17 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
     child: Row(
       children: [
-        Rosette(turn: celebrate),
+        IconButton(
+          key: const ValueKey('backup'),
+          tooltip: Words.backupTooltip,
+          onPressed: widget.onBackup,
+          constraints: const BoxConstraints(minWidth: 52, minHeight: 52),
+          style: IconButton.styleFrom(
+            foregroundColor: TruckColors.gold,
+            side: const BorderSide(color: TruckColors.gold, width: 2),
+          ),
+          icon: const Icon(Icons.shield_outlined),
+        ),
         Expanded(
           child: Column(
             children: [

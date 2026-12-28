@@ -30,7 +30,7 @@ An offline milk diary built for a mother in Pakistan. Large quantities, clear pi
 
 Download **Doodh-Hisab.apk** from the [latest release](https://github.com/hassan-pk/doodh-hisab/releases/latest). Open it on an Android phone and follow the installation prompts. Android 7.0 or newer is required; the universal APK includes ARM64, ARMv7 and x86_64.
 
-Each installation starts with its own local diary. No household milk records are included in the APK. Data stays in the app's private SQLite database; clearing app storage or uninstalling removes it. Android automatic backup is disabled. Export and cloud sync are outside this version's scope.
+Each installation starts with its own local diary. No household milk records are included in the APK. Data stays in the app's private SQLite database; clearing app storage or uninstalling removes it, and Android automatic backup is disabled. Use the shield button on Today to save or send a backup file and to restore it. There is no cloud sync.
 
 ## Run from source
 
@@ -87,7 +87,7 @@ docs/                   Design notes, verification and device screenshots
 
 SQLite schema version 1 has `milk`, `settlements` and `settings` tables. A unique date constraint prevents duplicate daily entries. The walkthrough flag and last paid rate use the existing settings table.
 
-Dependencies have a specific role: `sqflite` for persistence, `path` for database paths, `intl` for formatting, and Flutter's `flutter_localizations` for the Urdu calendar. `flutter_lints` and `sqflite_common_ffi` support development checks. State uses Flutter's built-in `ChangeNotifier`.
+Dependencies have a specific role: `sqflite` for persistence, `path` for database paths, `intl` for formatting, `share_plus` and `file_picker` for backups and receipts, and Flutter's `flutter_localizations` for the Urdu calendar. `flutter_lints` and `sqflite_common_ffi` support development checks. State uses Flutter's built-in `ChangeNotifier`.
 
 ## Build an APK
 

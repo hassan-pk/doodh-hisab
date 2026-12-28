@@ -1,7 +1,6 @@
-import 'dart:math' as math;
 import 'package:flutter/material.dart';
-import '../app/theme.dart';
 import '../core/values.dart';
+import 'truck_art.dart';
 
 Duration motionDuration(BuildContext context, [int milliseconds = 220]) =>
     MediaQuery.disableAnimationsOf(context)
@@ -27,7 +26,7 @@ class BilingualText extends StatelessWidget {
   Widget build(BuildContext context) {
     final lines = label.split('\n');
     final ink =
-        color ?? DefaultTextStyle.of(context).style.color ?? DairyColors.ink;
+        color ?? DefaultTextStyle.of(context).style.color ?? TruckColors.teal;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: centered
@@ -54,175 +53,13 @@ class BilingualText extends StatelessWidget {
             style: TextStyle(
               fontSize: englishSize,
               height: 1.3,
-              color: ink.withValues(alpha: .78),
-              fontWeight: FontWeight.w500,
+              color: ink.withValues(alpha: .82),
+              fontWeight: FontWeight.w600,
             ),
           ),
       ],
     );
   }
-}
-
-class AnimatedValue extends StatelessWidget {
-  const AnimatedValue(this.value, {super.key, this.style});
-  final String value;
-  final TextStyle? style;
-  @override
-  Widget build(BuildContext context) => AnimatedSwitcher(
-    duration: motionDuration(context),
-    transitionBuilder: (child, animation) => FadeTransition(
-      opacity: animation,
-      child: SlideTransition(
-        position: Tween<Offset>(
-          begin: const Offset(0, .12),
-          end: Offset.zero,
-        ).animate(animation),
-        child: child,
-      ),
-    ),
-    child: Text(
-      value,
-      key: ValueKey(value),
-      style: style,
-      textDirection: TextDirection.ltr,
-    ),
-  );
-}
-
-class SuccessBurst extends StatefulWidget {
-  const SuccessBurst({super.key, this.play = true});
-
-  /// False shows the finished check mark without celebrating.
-  final bool play;
-  @override
-  State<SuccessBurst> createState() => _SuccessBurstState();
-}
-
-class _SuccessBurstState extends State<SuccessBurst>
-    with SingleTickerProviderStateMixin {
-  late final controller = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 550),
-  );
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (!widget.play || MediaQuery.disableAnimationsOf(context)) {
-      controller.value = 1;
-    } else {
-      controller.forward();
-    }
-  }
-
-  @override
-  void dispose() {
-    controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: SizedBox(
-      width: 48,
-      height: 48,
-      child: AnimatedBuilder(
-        animation: controller,
-        builder: (_, child) => CustomPaint(
-          painter: _BurstPainter(controller.value),
-          child: Center(
-            child: Transform.scale(
-              scale: .85 + .15 * Curves.easeOutBack.transform(controller.value),
-              child: child,
-            ),
-          ),
-        ),
-        child: const Icon(
-          Icons.check_circle_rounded,
-          size: 32,
-          color: DairyColors.green,
-        ),
-      ),
-    ),
-  );
-}
-
-class _BurstPainter extends CustomPainter {
-  _BurstPainter(this.progress);
-  final double progress;
-  @override
-  void paint(Canvas canvas, Size size) {
-    for (var i = 0; i < 6; i++) {
-      final angle = i * math.pi / 3;
-      final radius = 15 + 11 * progress;
-      canvas.drawCircle(
-        Offset(
-          size.width / 2 + math.cos(angle) * radius,
-          size.height / 2 + math.sin(angle) * radius,
-        ),
-        2.5 * (1 - progress),
-        Paint()
-          ..color = (i.isEven ? DairyColors.gold : DairyColors.green)
-              .withValues(alpha: 1 - progress),
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_BurstPainter old) => old.progress != progress;
-}
-
-class SummaryCard extends StatelessWidget {
-  const SummaryCard({
-    super.key,
-    required this.child,
-    this.color = Colors.white,
-  });
-  final Widget child;
-  final Color color;
-  @override
-  Widget build(BuildContext context) => Container(
-    width: double.infinity,
-    padding: const EdgeInsets.all(18),
-    decoration: BoxDecoration(
-      color: color,
-      borderRadius: BorderRadius.circular(22),
-      boxShadow: const [
-        BoxShadow(
-          color: Color(0x0A243F35),
-          blurRadius: 12,
-          offset: Offset(0, 3),
-        ),
-      ],
-    ),
-    child: child,
-  );
-}
-
-class FriendlyEmptyState extends StatelessWidget {
-  const FriendlyEmptyState({super.key, required this.title, this.subtitle});
-  final String title;
-  final String? subtitle;
-  @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      const SizedBox(height: 12),
-      Container(
-        padding: const EdgeInsets.all(18),
-        decoration: const BoxDecoration(
-          color: DairyColors.sage,
-          shape: BoxShape.circle,
-        ),
-        child: const MilkVessel(ml: 1000),
-      ),
-      const SizedBox(height: 20),
-      BilingualText(title, urduSize: 24, centered: true, bold: true),
-      if (subtitle != null)
-        Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: BilingualText(subtitle!, urduSize: 17, centered: true),
-        ),
-    ],
-  );
 }
 
 class PrimaryActionButton extends StatelessWidget {
@@ -231,117 +68,31 @@ class PrimaryActionButton extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.icon = Icons.check_rounded,
+    this.color = TruckColors.pink,
   });
   final String label;
   final VoidCallback? onPressed;
   final IconData icon;
+  final Color color;
   @override
-  Widget build(BuildContext context) => SizedBox(
-    width: double.infinity,
-    child: FilledButton.icon(
-      onPressed: onPressed,
-      icon: Icon(icon),
-      label: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 10),
-        child: BilingualText(
-          label,
-          urduSize: 18,
-          centered: true,
-          color: onPressed == null ? null : Colors.white,
-          bold: true,
-        ),
-      ),
-    ),
-  );
-}
-
-class MoneyDisplay extends StatelessWidget {
-  const MoneyDisplay(this.paisa, {super.key});
-  final int paisa;
-  @override
-  Widget build(BuildContext context) => Text(
-    money(paisa),
-    style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w800),
-    softWrap: true,
-  );
-}
-
-class MilkVessel extends StatelessWidget {
-  const MilkVessel({super.key, required this.ml, this.animated = false});
-  final int ml;
-  final bool animated;
-  @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: SizedBox(
-      height: 54,
-      width: 80,
-      child: FittedBox(
-        child: SizedBox(
-          width: 90,
-          height: 64,
-          child: TweenAnimationBuilder<double>(
-            duration: animated ? motionDuration(context, 420) : Duration.zero,
-            tween: Tween(
-              begin: animated ? 0 : ml.toDouble(),
-              end: ml.toDouble(),
-            ),
-            curve: Curves.easeOutCubic,
-            builder: (_, value, _) =>
-                CustomPaint(painter: _BottlePainter(value.round())),
+  Widget build(BuildContext context) {
+    final ink = color == TruckColors.pink ? Colors.white : TruckColors.teal;
+    return SizedBox(
+      width: double.infinity,
+      child: Pressable(
+        enabled: onPressed != null,
+        child: FilledButton.icon(
+          style: FilledButton.styleFrom(
+            backgroundColor: color,
+            foregroundColor: ink,
           ),
+          onPressed: onPressed,
+          icon: Icon(icon),
+          label: BilingualText(label, centered: true, color: ink, urduSize: 18),
         ),
       ),
-    ),
-  );
-}
-
-class _BottlePainter extends CustomPainter {
-  _BottlePainter(this.ml);
-  final int ml;
-  @override
-  void paint(Canvas canvas, Size size) {
-    final count = ml > 1000 ? 2 : 1;
-    for (var i = 0; i < count; i++) {
-      final x = count == 1 ? 29.0 : 7.0 + i * 44;
-      final outline = Path()
-        ..moveTo(x + 9, 8)
-        ..lineTo(x + 25, 8)
-        ..lineTo(x + 25, 19)
-        ..quadraticBezierTo(x + 34, 24, x + 34, 30)
-        ..lineTo(x + 34, 58)
-        ..quadraticBezierTo(x + 17, 64, x, 58)
-        ..lineTo(x, 30)
-        ..quadraticBezierTo(x, 24, x + 9, 19)
-        ..close();
-      canvas.drawPath(outline, Paint()..color = Colors.white);
-      canvas.save();
-      canvas.clipPath(outline);
-      final fill = i == 0 ? ml.clamp(0, 1000) : (ml - 1000).clamp(0, 1000);
-      canvas.drawRect(
-        Rect.fromLTRB(x, 59 - 34 * fill / 1000, x + 34, 65),
-        Paint()..color = const Color(0xFFBCD4B3),
-      );
-      canvas.restore();
-      canvas.drawPath(
-        outline,
-        Paint()
-          ..color = DairyColors.green
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2.5,
-      );
-      canvas.drawLine(
-        Offset(x + 8, 7),
-        Offset(x + 26, 7),
-        Paint()
-          ..color = const Color(0xFFC39332)
-          ..strokeWidth = 6
-          ..strokeCap = StrokeCap.round,
-      );
-    }
+    );
   }
-
-  @override
-  bool shouldRepaint(_BottlePainter old) => old.ml != ml;
 }
 
 Future<bool> confirmSheet(

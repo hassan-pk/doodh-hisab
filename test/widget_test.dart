@@ -5,7 +5,6 @@ import 'package:doodh_hisab/app/app.dart';
 import 'package:doodh_hisab/core/values.dart';
 import 'package:doodh_hisab/data/milk_repository.dart';
 import 'package:doodh_hisab/features/home/home_screen.dart';
-import 'package:doodh_hisab/shared/components.dart';
 
 void main() {
   setUpAll(sqfliteFfiInit);
@@ -146,9 +145,7 @@ void main() {
     await tester.enterText(find.byType(TextField), '200');
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
-      find.byWidgetPredicate(
-        (widget) => widget is BilingualText && widget.label == Words.toPay,
-      ),
+      find.byKey(const ValueKey('hold-to-pay')),
       150,
       scrollable: find
           .descendant(
@@ -199,64 +196,83 @@ void main() {
     await db.close();
   });
 
-  testWidgets(
-    'Urdu payment confirmation preserves milk and closes only after Paid',
-    (tester) async {
-      final db = await databaseFactoryFfiNoIsolate.openDatabase(
-        inMemoryDatabasePath,
-        options: OpenDatabaseOptions(
-          version: 1,
-          onCreate: MilkRepository.createSchema,
-        ),
-      );
-      final repository = MilkRepository(db);
-      await repository.completeWalkthrough();
-      await repository.save(DateTime.now(), 1750);
-      await tester.pumpWidget(DoodhHisabApp(repository: repository));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('nav-2')));
-      await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(
-        find.byType(TextField),
-        150,
-        scrollable: find
-            .descendant(
-              of: find.byType(ListView),
-              matching: find.byType(Scrollable),
-            )
-            .first,
-      );
-      await tester.enterText(find.byType(TextField), '200');
-      tester.testTextInput.hide();
-      await tester.pumpAndSettle();
-      final close = find.byWidgetPredicate(
-        (widget) =>
-            widget is PrimaryActionButton && widget.label == Words.close,
-      );
-      await tester.scrollUntilVisible(
-        close,
-        150,
-        scrollable: find
-            .descendant(
-              of: find.byType(ListView),
-              matching: find.byType(Scrollable),
-            )
-            .first,
-      );
-      await tester.tap(close);
-      await tester.pumpAndSettle();
-      expect(find.text('حساب بند کریں؟'), findsOneWidget);
-      expect(await repository.settlements(), isEmpty);
-      final paid = find.byWidgetPredicate(
-        (widget) => widget is PrimaryActionButton && widget.label == Words.paid,
-      );
-      await tester.tap(paid);
-      await tester.pumpAndSettle();
-      expect((await repository.settlements()).single.amountPaisa, 35000);
-      expect((await repository.entries()).single.millilitres, 1750);
-      expect(tester.takeException(), isNull);
-      await tester.pumpWidget(const SizedBox());
-      await db.close();
-    },
-  );
+  testWidgets('a Hisab closes only after the button is held', (tester) async {
+    final db = await databaseFactoryFfiNoIsolate.openDatabase(
+      inMemoryDatabasePath,
+      options: OpenDatabaseOptions(
+        version: 1,
+        onCreate: MilkRepository.createSchema,
+      ),
+    );
+    final repository = MilkRepository(db);
+    await repository.completeWalkthrough();
+    await repository.save(DateTime.now(), 1750);
+    await tester.pumpWidget(DoodhHisabApp(repository: repository));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('nav-2')));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byType(TextField),
+      150,
+      scrollable: find
+          .descendant(
+            of: find.byType(ListView),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.enterText(find.byType(TextField), '200');
+    tester.testTextInput.hide();
+    await tester.pumpAndSettle();
+    final hold = find.byKey(const ValueKey('hold-to-pay'));
+    await tester.scrollUntilVisible(
+      hold,
+      150,
+      scrollable: find
+          .descendant(
+            of: find.byType(ListView),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.pumpAndSettle();
+    // A tap, or letting go early, pays nothing.
+    await tester.tap(hold);
+    await tester.pumpAndSettle();
+    final early = await tester.startGesture(tester.getCenter(hold));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 800));
+    await early.up();
+    await tester.pumpAndSettle();
+    expect(await repository.settlements(), isEmpty);
+    // Sliding away while holding abandons it.
+    final slide = await tester.startGesture(tester.getCenter(hold));
+    await tester.pump(const Duration(milliseconds: 300));
+    await slide.moveBy(const Offset(0, -60));
+    await tester.pump(const Duration(seconds: 2));
+    await slide.up();
+    await tester.pumpAndSettle();
+    expect(await repository.settlements(), isEmpty);
+
+    await tester.ensureVisible(hold);
+    await tester.pumpAndSettle();
+    final full = await tester.startGesture(tester.getCenter(hold));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1200));
+    await full.up();
+    await tester.pumpAndSettle();
+    expect((await repository.settlements()).single.amountPaisa, 35000);
+    expect((await repository.entries()).single.millilitres, 1750);
+    expect(
+      tester.widget<Text>(find.byKey(const ValueKey('receipt-amount'))).data,
+      'Rs. 350',
+    );
+    expect(tester.takeException(), isNull);
+    await tester.ensureVisible(find.byKey(const ValueKey('receipt-done')));
+    await tester.tap(find.byKey(const ValueKey('receipt-done')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('hold-to-pay')), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+    await db.close();
+  });
 }

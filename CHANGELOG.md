@@ -1,7 +1,11 @@
 # Changelog
 
-## Unreleased
+## 1.2.0 — 2026-12-28
 
+- Restyled Hisab and the walkthrough: painted bill board, price stepper,
+  hold-to-pay, receipt with a truck driving in, and past receipts.
+- Added backup save, send and restore, sharing a receipt as a picture, and
+  reopening the newest Hisab after a confirmation.
 - Restyled Today and the bottom navigation in Pakistani truck-art colours, with
   bundled Nastaliq and Baloo 2 fonts.
 - Added a turnable quantity dial, a number pad for any quantity, undo after

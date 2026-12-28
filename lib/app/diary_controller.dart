@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import '../core/values.dart';
+import '../data/backup.dart';
 import '../data/milk_repository.dart';
 import '../data/models.dart';
 import '../data/models.dart' as models;
@@ -78,6 +79,10 @@ class DiaryController extends ChangeNotifier {
 
   Future<bool> close(DateTime end, int rate) async =>
       _mutate(() => repository.close(end, rate));
+  Future<bool> reopen(int id) => _mutate(() => repository.reopen(id));
+  Future<String> exportBackup() async => (await repository.export()).encode();
+  Future<bool> importBackup(Backup backup) =>
+      _mutate(() => repository.replace(backup));
   Future<bool> completeWalkthrough() => _mutate(repository.completeWalkthrough);
   Future<bool> _mutate(Future<void> Function() action) async {
     if (busy) return false;

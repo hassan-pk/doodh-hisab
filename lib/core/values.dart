@@ -75,7 +75,7 @@ abstract final class Words {
   static const done = 'ہو گیا\nDone';
   static const cancel = 'واپس\nCancel';
   static const paid = 'ادا ہو گیا\nPaid';
-  static const close = 'ادا کر دیا — حساب بند کریں\nPaid — Close Hisab';
+  static const holdToPay = 'دبا کر رکھیں — ادا کر دیا\nHold to mark paid';
   static const confirm = 'حساب بند کریں؟\nClose this Hisab?';
   static const rate = 'ایک لیٹر کی قیمت\n1 litre price';
   static const totalMilk = 'کل دودھ\nTotal milk';
@@ -100,5 +100,20 @@ abstract final class Words {
   static const about = 'روز کا دودھ، آسان حساب\nOffline · Private · No ads';
   static const paidOn = 'ادائیگی کی تاریخ\nPaid on';
   static const offline = 'ریکارڈ اسی فون پر محفوظ ہے\nSaved on this phone';
+  static const backupTooltip = 'بیک اپ · Backup';
+  static const backupTitle = 'ریکارڈ محفوظ رکھیں\nKeep your diary safe';
+  static const backupSave = 'فون میں بیک اپ رکھیں\nSave a backup file';
+  static const backupSend = 'بیک اپ بھیجیں\nSend a backup';
+  static const restore = 'بیک اپ واپس لائیں\nRestore a backup';
+  static const restoreConfirm = 'بیک اپ واپس لائیں؟\nRestore this backup?';
+  static const backupSaved = 'بیک اپ محفوظ ہو گیا\nBackup saved';
+  static const restored = 'ریکارڈ واپس آ گیا\nDiary restored';
+  static const badBackup =
+      'یہ بیک اپ فائل نہیں ہے\nThat is not a Doodh Hisab backup';
+  static const fileError = 'کام نہیں ہو سکا\nThat did not work. Try again.';
+  static const share = 'رسید بھیجیں\nShare receipt';
+  static const reopenAsk = 'غلطی سے ادا کیا؟\nPaid by mistake? Reopen';
+  static const reopenConfirm = 'حساب دوبارہ کھولیں؟\nReopen this Hisab?';
+  static const reopen = 'دوبارہ کھولیں\nReopen';
   static const success = 'حساب بند ہو گیا ✓\nHisab closed';
 }

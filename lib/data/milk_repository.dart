@@ -1,6 +1,7 @@
 import 'package:path/path.dart' as path;
 import 'package:sqflite/sqflite.dart';
 import '../core/values.dart';
+import 'backup.dart';
 import 'models.dart';
 
 class MilkRepository {
@@ -158,6 +159,63 @@ class MilkRepository {
           await _write(tx, day, ml);
         }
       }
+    });
+  }
+
+  /// Takes back the newest Hisab only, so earlier paid periods stay fixed.
+  /// The milk entries are kept and become unpaid again.
+  Future<void> reopen(int id) async {
+    await db.transaction((tx) async {
+      final latest = await tx.query(
+        'settlements',
+        orderBy: 'end DESC',
+        limit: 1,
+      );
+      if (latest.isEmpty || latest.first['id'] != id) {
+        throw StateError('Only the newest Hisab can be reopened');
+      }
+      await tx.delete('settlements', where: 'id = ?', whereArgs: [id]);
+    });
+  }
+
+  Future<Backup> export() => db.transaction((tx) async {
+    return Backup(
+      milk: [
+        for (final row in await tx.query('milk', orderBy: 'date'))
+          {...row}..remove('id'),
+      ],
+      settlements: [
+        for (final row in await tx.query('settlements', orderBy: 'end'))
+          {...row}..remove('id'),
+      ],
+      settings: {
+        for (final row in await tx.query('settings'))
+          if (Backup.keptSettings.contains(row['key']))
+            row['key'] as String: row['value'] as String,
+      },
+    );
+  });
+
+  /// Replaces the whole diary with [backup], or changes nothing.
+  Future<void> replace(Backup backup) async {
+    await db.transaction((tx) async {
+      await tx.delete('milk');
+      await tx.delete('settlements');
+      await tx.delete('settings');
+      for (final row in backup.milk) {
+        await tx.insert('milk', row);
+      }
+      for (final row in backup.settlements) {
+        await tx.insert('settlements', row);
+      }
+      for (final MapEntry(:key, :value) in backup.settings.entries) {
+        await tx.insert('settings', {'key': key, 'value': value});
+      }
+      // Someone restoring a diary has already been shown around.
+      await tx.insert('settings', {
+        'key': 'walkthrough_completed',
+        'value': '1',
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
     });
   }
 
